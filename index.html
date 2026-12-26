@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243b">
+  <meta name="description" content="نرم‌افزار مدیریت تولید مهندس رضا قباسیاه">
+  <title>RQ FACTORY</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-toggle" id="menuToggle" aria-label="باز کردن منو">☰</button>
+    <div class="brand">
+      <img src="./assets/rq-factory-logo.jpg" alt="لوگوی RQ FACTORY" onerror="this.style.display='none'">
+      <div><strong>RQ FACTORY</strong><small>نرم‌افزار مدیریت تولید مهندس رضا قباسیاه</small></div>
+    </div>
+    <button class="btn btn-light" id="installBtn" hidden>نصب برنامه</button>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-heading">منوی اصلی</div>
+      <nav id="sideNav"></nav>
+      <div class="side-footer">نسخه آغازین • ذخیره‌سازی روی همین دستگاه</div>
+    </aside>
+
+    <main class="main-content">
+      <section class="page-heading">
+        <div><div class="eyebrow">داشبورد مدیریتی</div><h1 id="pageTitle">داشبورد</h1><p id="pageSubtitle">نمای کلی فعالیت‌های RQ FACTORY</p></div>
+        <div class="date-pill" id="todayLabel"></div>
+      </section>
+
+      <section id="dashboardView">
+        <div class="welcome-card">
+          <div><span class="eyebrow light">سامانه مدیریت یکپارچه</span><h2>به RQ FACTORY خوش آمدید</h2><p>مدیریت تولیدات کارخانه، خدمات و ترابری در یک محیط ساده و یکپارچه.</p></div>
+          <div class="welcome-mark">RQ</div>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <h2 class="section-title">دسترسی سریع</h2>
+        <div class="quick-grid" id="quickGrid"></div>
+      </section>
+
+      <section id="moduleView" hidden>
+        <div class="toolbar">
+          <input id="searchInput" type="search" placeholder="جست‌وجو در اطلاعات..." aria-label="جست‌وجو">
+          <div class="toolbar-actions">
+            <button class="btn btn-primary" id="addRecordBtn">＋ ثبت مورد جدید</button>
+            <button class="btn btn-outline" id="exportBtn">خروجی پشتیبان</button>
+            <label class="btn btn-outline file-label">ورود پشتیبان<input id="importFile" type="file" accept="application/json" hidden></label>
+          </div>
+        </div>
+        <div class="module-intro" id="moduleIntro"></div>
+        <div class="table-wrap">
+          <table><thead><tr id="tableHead"></tr></thead><tbody id="tableBody"></tbody></table>
+          <div class="empty-state" id="emptyState" hidden>هنوز اطلاعاتی ثبت نشده است.</div>
+        </div>
+      </section>
+
+      <section id="settingsView" hidden>
+        <div class="panel settings-panel">
+          <h2>تنظیمات و پشتیبان‌گیری</h2>
+          <p>اطلاعات این نسخه در حافظه مرورگر همین دستگاه ذخیره می‌شود. برای جلوگیری از ازدست‌رفتن داده‌ها، مرتب خروجی پشتیبان بگیرید.</p>
+          <div class="settings-actions">
+            <button class="btn btn-primary" id="settingsExport">دریافت فایل پشتیبان</button>
+            <button class="btn btn-danger" id="clearDataBtn">پاک‌کردن همه اطلاعات</button>
+          </div>
+          <hr>
+          <p><b>مالک نرم‌افزار:</b> مهندس رضا قباسیاه</p>
+          <p><b>ایمیل:</b> Reza.Qabasiah@gmail.com</p>
+          <p><b>تلفن:</b> 09128711690 — 09208711690</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" id="bottomNav"></nav>
+
+  <dialog id="recordDialog">
+    <form id="recordForm">
+      <div class="dialog-head"><h2 id="dialogTitle">ثبت اطلاعات</h2><button type="button" class="icon-btn" id="closeDialog" aria-label="بستن">×</button></div>
+      <div id="formFields" class="form-fields"></div>
+      <div class="dialog-actions"><button type="button" class="btn btn-outline" id="cancelForm">انصراف</button><button type="submit" class="btn btn-primary">ذخیره اطلاعات</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <footer>تمامی حقوق و امتیاز این نرم‌افزار متعلق به مهندس رضا قباسیاه است.</footer>
+  <script src="./app.js"></script>
+</body>
+</html>
