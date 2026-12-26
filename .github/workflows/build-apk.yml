@@ -39,11 +39,33 @@ jobs:
           cp index.html styles.css app.js manifest.webmanifest www/
           cp -R assets/. www/assets/
 
-      - name: نصب Capacitor
+      - name: تبدیل لوگوی رسمی به PNG
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+
+          source = Path("assets/rq-factory-logo.jpg")
+          output = Path("assets/logo.png")
+
+          image = Image.open(source).convert("RGBA")
+          image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+
+          canvas = Image.new("RGBA", (1024, 1024), (23, 25, 28, 255))
+          x = (1024 - image.width) // 2
+          y = (1024 - image.height) // 2
+          canvas.alpha_composite(image, (x, y))
+
+          canvas.convert("RGB").save(output, quality=100)
+          print("RQ FACTORY logo PNG created successfully")
+          PY
+
+      - name: نصب Capacitor و ابزار آیکون
         run: |
           npm init -y
           npm install @capacitor/core@7 @capacitor/android@7
-          npm install --save-dev @capacitor/cli@7
+          npm install --save-dev @capacitor/cli@7 @capacitor/assets@3
 
       - name: تنظیمات برنامه
         run: |
@@ -59,6 +81,17 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: تولید آیکون‌های اندروید
+        run: |
+          npx capacitor-assets generate --android \
+            --iconBackgroundColor '#17191c' \
+            --iconBackgroundColorDark '#17191c' \
+            --splashBackgroundColor '#17191c' \
+            --splashBackgroundColorDark '#17191c'
+
+      - name: همگام‌سازی نهایی
+        run: npx cap sync android
 
       - name: ساخت APK
         run: |
