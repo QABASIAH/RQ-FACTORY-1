@@ -1,0 +1,71 @@
+name: Build RQ FACTORY APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: دریافت فایل‌های پروژه
+        uses: actions/checkout@v4
+
+      - name: نصب Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: نصب Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: آماده‌سازی Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: آماده‌سازی فایل‌های برنامه
+        run: |
+          mkdir -p www/assets
+          cp index.html styles.css app.js manifest.webmanifest www/
+          cp -R assets/. www/assets/
+
+      - name: نصب Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/android@7
+          npm install --save-dev @capacitor/cli@7
+
+      - name: تنظیمات برنامه
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.rqfactory.app",
+            "appName": "RQ FACTORY",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: ساخت پروژه اندروید
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: ساخت APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: ذخیره فایل APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RQ-FACTORY-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
