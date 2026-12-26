@@ -1,1 +1,22 @@
-{ "id": "./", "name": "RQ FACTORY", "short_name": "RQ FACTORY", "description": "نرم‌افزار مدیریت تولید مهندس رضا قباسیاه", "lang": "fa", "dir": "rtl", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#17191c", "theme_color": "#17191c", "icons": [ { "src": "./assets/rq-factory-logo.jpg", "sizes": "any", "type": "image/jpeg", "purpose": "any" } ] }
+{
+  "id": "./",
+  "name": "RQ FACTORY",
+  "short_name": "RQ FACTORY",
+  "description": "نرم‌افزار مدیریت تولید مهندس رضا قباسیاه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17191c",
+  "theme_color": "#17191c",
+  "icons": [
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
