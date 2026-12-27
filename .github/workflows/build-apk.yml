@@ -1,3 +1,4 @@
+
 name: Build RQ FACTORY APK
 
 on:
@@ -39,26 +40,36 @@ jobs:
           cp index.html styles.css app.js manifest.webmanifest www/
           cp -R assets/. www/assets/
 
-      - name: تبدیل لوگوی رسمی به PNG
+      - name: ساخت آیکون استاندارد اندروید
         run: |
           python -m pip install Pillow
+
           python - <<'PY'
           from PIL import Image
           from pathlib import Path
 
           source = Path("assets/rq-factory-logo.jpg")
-          output = Path("assets/logo.png")
+          output = Path("assets/icon.png")
+
+          if not source.exists():
+              raise FileNotFoundError("لوگوی اصلی RQ FACTORY پیدا نشد")
 
           image = Image.open(source).convert("RGBA")
           image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
 
-          canvas = Image.new("RGBA", (1024, 1024), (23, 25, 28, 255))
+          canvas = Image.new(
+              "RGBA",
+              (1024, 1024),
+              (23, 25, 28, 255)
+          )
+
           x = (1024 - image.width) // 2
           y = (1024 - image.height) // 2
-          canvas.alpha_composite(image, (x, y))
 
-          canvas.convert("RGB").save(output, quality=100)
-          print("RQ FACTORY logo PNG created successfully")
+          canvas.alpha_composite(image, (x, y))
+          canvas.save(output, format="PNG", optimize=True)
+
+          print("Android icon created:", output)
           PY
 
       - name: نصب Capacitor و ابزار آیکون
@@ -91,7 +102,8 @@ jobs:
             --splashBackgroundColorDark '#17191c'
 
       - name: همگام‌سازی نهایی
-        run: npx cap sync android
+        run: |
+          npx cap sync android
 
       - name: ساخت APK
         run: |
