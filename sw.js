@@ -1,6 +1,7 @@
+
 "use strict";
 
-const CACHE_NAME = "rq-factory-v3";
+const CACHE_NAME = "rq-factory-v4";
 
 const FILES = [
   "./",
@@ -26,7 +27,7 @@ self.addEventListener("activate", event => {
       .then(keys =>
         Promise.all(
           keys
-            .filter(key => key !== CACHE_NAME)
+            .filter(key => key.startsWith("rq-factory-") && key !== CACHE_NAME)
             .map(key => caches.delete(key))
         )
       )
@@ -47,22 +48,25 @@ self.addEventListener("fetch", event => {
         if (response.ok && response.type === "basic") {
           const copy = response.clone();
 
-          caches.open(CACHE_NAME)
-            .then(cache => cache.put(event.request, copy));
+          event.waitUntil(
+            caches.open(CACHE_NAME)
+              .then(cache => cache.put(event.request, copy))
+          );
         }
 
         return response;
       })
       .catch(() =>
-        caches.match(event.request).then(cached => {
-          if (cached) return cached;
+        caches.match(event.request)
+          .then(cached => {
+            if (cached) return cached;
 
-          if (event.request.mode === "navigate") {
-            return caches.match("./index.html");
-          }
+            if (event.request.mode === "navigate") {
+              return caches.match("./index.html");
+            }
 
-          return Response.error();
-        })
+            return Response.error();
+          })
       )
   );
 });
