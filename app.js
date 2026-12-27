@@ -819,3 +819,577 @@
       toast(wasEditing ? "اطلاعات ویرایش شد." : "اطلاعات ثبت شد.");
     }
   }
+    function openCalendar(inputId) {
+    const input = $(inputId);
+    if (!input) return;
+    closeCalendar();
+    calendarTarget = input;
+
+    const normalized = normalizeDigits(input.value).replace(/-/g,"/");
+    const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(normalized);
+    const today = jalaliParts(new Date(),"Asia/Tehran");
+    calendarMonth = match
+      ? {year:Number(match[1]),month:Number(match[2])}
+      : {year:today.year,month:today.month};
+    renderCalendar();
+  }
+
+  function closeCalendar() {
+    document.querySelectorAll(".jalali-calendar").forEach(el => el.remove());
+    calendarTarget = null;
+  }
+
+  function daysInJalaliMonth(year,month) {
+    if (month >= 1 && month <= 6) return 31;
+    if (month >= 7 && month <= 11) return 30;
+    if (month !== 12) return 0;
+    const currentStart = jalaliToISO(`${year}/12/01`);
+    const nextStart = jalaliToISO(`${year + 1}/01/01`);
+    if (!currentStart || !nextStart) return 29;
+    return (Date.parse(nextStart + "T00:00:00Z") -
+      Date.parse(currentStart + "T00:00:00Z")) / 86400000;
+  }
+
+  function renderCalendar() {
+    if (!calendarTarget || !calendarMonth) return;
+
+    document.querySelectorAll(".jalali-calendar").forEach(el => el.remove());
+
+    const {year,month} = calendarMonth;
+    const firstISO = jalaliToISO(`${year}/${month}/01`);
+    if (!firstISO) {
+      toast("ساخت تقویم برای این ماه ممکن نیست.");
+      return;
+    }
+
+    const first = new Date(firstISO + "T00:00:00Z");
+    const offset = (first.getUTCDay() + 1) % 7;
+    const days = daysInJalaliMonth(year,month);
+    const names = ["ش","ی","د","س","چ","پ","ج"];
+    const cells = [];
+
+    for (let i = 0; i < offset; i++) cells.push("<span></span>");
+    for (let day = 1; day <= days; day++) {
+      cells.push(`<button type="button" data-day="${day}">${fa(day)}</button>`);
+    }
+
+    const calendar = document.createElement("div");
+    calendar.className = "jalali-calendar";
+    calendar.innerHTML = `
+      <div class="calendar-header">
+        <button type="button" data-month="-1">‹</button>
+        <strong>${fa(year)}/${fa(month)}</strong>
+        <button type="button" data-month="1">›</button>
+      </div>
+      <div class="calendar-grid">
+        ${names.map(name => `<span class="calendar-weekday">${name}</span>`).join("")}
+        ${cells.join("")}
+      </div>`;
+    calendarTarget.parentElement.appendChild(calendar);
+
+    calendar.querySelectorAll("[data-month]").forEach(button => {
+      button.addEventListener("click",() => {
+        let next = month + Number(button.dataset.month);
+        let nextYear = year;
+        if (next < 1) { next = 12; nextYear--; }
+        if (next > 12) { next = 1; nextYear++; }
+        calendarMonth = {year:nextYear,month:next};
+        renderCalendar();
+      });
+    });
+
+    calendar.querySelectorAll("[data-day]").forEach(button => {
+      button.addEventListener("click",() => {
+        if (!calendarTarget) return;
+        calendarTarget.value =
+          `${calendarMonth.year}/${String(calendarMonth.month).padStart(2,"0")}/${String(button.dataset.day).padStart(2,"0")}`;
+        calendarTarget.dispatchEvent(new Event("change",{bubbles:true}));
+        closeCalendar();
+      });
+    });
+  }
+
+  function renderSettings() {
+    const el = $("settingsView");
+    if (!el) return;
+    el.querySelector(".rq-settings-extra")?.remove();
+
+    const panel = document.createElement("div");
+    panel.className = "rq-settings-extra";
+    panel.innerHTML = `
+      <div class="settings-card">
+        <h3>ساختار درختی واحدهای کارخانه</h3>
+        <p>می‌توانی واحد اصلی و زیرواحدهای نامحدود تعریف کنی، نام آن‌ها را تغییر بدهی یا حذف کنی.</p>
+        <button type="button" class="btn btn-primary" data-tree-action="add-root">
+          افزودن واحد اصلی +
+        </button>
+        <div class="rq-unit-tree">${renderTree()}</div>
+      </div>
+      <div class="settings-card">
+        <h3>پشتیبان‌گیری</h3>
+        <p>برای نگهداری اطلاعات، به‌صورت دوره‌ای فایل پشتیبان دریافت کنید.</p>
+        <button type="button" class="btn btn-primary" id="extraBackup">
+          دریافت پشتیبان
+        </button>
+      </div>`;
+    el.appendChild(panel);
+    on("extraBackup","click",downloadBackup);
+  }
+
+  function updateDate() {
+    const el = $("todayLabel");
+    if (el) el.textContent = formatDate(new Date());
+  }
+
+  function updateCustomerPieceSelect(customerSelect) {
+    const pieceSelect = $("formFields")?.querySelector("[data-piece-select]");
+    if (!pieceSelect) return;
+    pieceSelect.innerHTML = makeOptions(getCustomerPieces(customerSelect.value),"");
+    pieceSelect.value = "";
+  }
+
+  function ensureDefaultOfficeUnits() {
+    const office = units.find(unit => unit.id === "office");
+    if (!office) return false;
+
+    if (!Array.isArray(office.children)) office.children = [];
+
+    const defaults = [
+      {id:"production-manager",title:"مدیر تولید"},
+      {id:"human-resources",title:"نیروی انسانی"},
+      {id:"planning",title:"برنامه‌ریزی"}
+    ];
+
+    let changed = false;
+
+    defaults.forEach(item => {
+      const exists = office.children.some(child =>
+        child.id === item.id || child.title === item.title
+      );
+
+      if (!exists) {
+        office.children.push({
+          id:item.id,
+          title:item.title,
+          children:[]
+        });
+        changed = true;
+      }
+    });
+
+    return changed;
+  }
+
+  function bindEvents() {
+    document.addEventListener("click",event => {
+      const target = event.target.closest("button");
+      if (!target) return;
+
+      if (target.dataset.treeAction) {
+        manageUnitTree(target.dataset.treeAction,target.dataset.unitId || "");
+        return;
+      }
+      if (target.dataset.page) {
+        navigate(target.dataset.page);
+        return;
+      }
+      if (target.dataset.edit) {
+        openForm(target.dataset.edit);
+        return;
+      }
+      if (target.dataset.delete) {
+        deleteRecord(target.dataset.delete);
+        return;
+      }
+      if (target.dataset.flow) {
+        openWorkflow(target.dataset.flow);
+        return;
+      }
+      if (target.dataset.serviceExit) {
+        registerServiceExit(target.dataset.serviceExit);
+        return;
+      }
+      if (target.dataset.calendar) openCalendar(target.dataset.calendar);
+    });
+
+    $("formFields")?.addEventListener("change",event => {
+      if (event.target.matches("[data-customer-select]")) {
+        updateCustomerPieceSelect(event.target);
+      }
+
+      if (event.target.matches("[data-employee-select]")) {
+        const employee = rows("employees").find(x =>
+          `${x["نام"] || ""} ${x["نام خانوادگی"] || ""}`.trim() === event.target.value
+        );
+        const fields = $("formFields");
+        const code = fields?.querySelector('[name="f1"]');
+        const unit = fields?.querySelector('[name="f2"]');
+        if (employee) {
+          if (code) code.value = employee["کد پرسنلی"] || "";
+          if (unit) unit.value = employee["واحد محل کار"] || "";
+        }
+      }
+    });
+
+    on("menuToggle","click",() => {
+      const sidebar = $("sidebar");
+      sidebar?.classList.toggle("open");
+      $("menuToggle")?.setAttribute("aria-expanded",
+        sidebar?.classList.contains("open") ? "true" : "false");
+    });
+
+    on("backButton","click",goBack);
+    on("addRecordBtn","click",() => openForm());
+    on("recordForm","submit",submitForm);
+    on("closeDialog","click",closeForm);
+    on("cancelForm","click",closeForm);
+    on("searchInput","input",renderModule);
+    on("exportBtn","click",downloadBackup);
+    on("settingsExport","click",downloadBackup);
+
+    on("importFile","change",event => importBackup(event.target.files?.[0]));
+
+    on("clearDataBtn","click",() => {
+      if (!confirm("تمام اطلاعات این دستگاه پاک شود؟ این کار قابل بازگشت نیست.")) return;
+      data = {};
+      units = normalizeTree(DEFAULT_UNITS);
+      data.structure = {units};
+      if (saveData()) {
+        toast("اطلاعات پاک شد.");
+        navigate("dashboard",false);
+      }
+    });
+
+    on("recordDialog","click",event => {
+      if (event.target === $("recordDialog")) closeForm();
+    });
+
+    document.addEventListener("click",event => {
+      if (!event.target.closest(".jalali-field") &&
+          !event.target.closest(".jalali-calendar")) closeCalendar();
+    });
+  }
+
+  function init() {
+    let structureChanged = false;
+
+    if (!data.structure || !Array.isArray(data.structure.units)) {
+      data.structure = data.structure || {};
+      data.structure.units = units;
+      structureChanged = true;
+    }
+
+    if (ensureDefaultOfficeUnits()) {
+      structureChanged = true;
+    }
+
+    if (structureChanged) {
+      data.structure.units = units;
+      saveData();
+    }
+
+    updateDate();
+    renderNav();
+    bindEvents();
+    navigate("dashboard",false);
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load",() => {
+        navigator.serviceWorker.register("./sw.js").catch(console.warn);
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded",init);
+  } else {
+    init();
+  }
+})();
+  function openCalendar(inputId) {
+    const input = $(inputId);
+    if (!input) return;
+    closeCalendar();
+    calendarTarget = input;
+
+    const normalized = normalizeDigits(input.value).replace(/-/g,"/");
+    const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(normalized);
+    const today = jalaliParts(new Date(),"Asia/Tehran");
+    calendarMonth = match
+      ? {year:Number(match[1]),month:Number(match[2])}
+      : {year:today.year,month:today.month};
+    renderCalendar();
+  }
+
+  function closeCalendar() {
+    document.querySelectorAll(".jalali-calendar").forEach(el => el.remove());
+    calendarTarget = null;
+  }
+
+  function daysInJalaliMonth(year,month) {
+    if (month >= 1 && month <= 6) return 31;
+    if (month >= 7 && month <= 11) return 30;
+    if (month !== 12) return 0;
+    const currentStart = jalaliToISO(`${year}/12/01`);
+    const nextStart = jalaliToISO(`${year + 1}/01/01`);
+    if (!currentStart || !nextStart) return 29;
+    return (Date.parse(nextStart + "T00:00:00Z") -
+      Date.parse(currentStart + "T00:00:00Z")) / 86400000;
+  }
+
+  function renderCalendar() {
+    if (!calendarTarget || !calendarMonth) return;
+
+    document.querySelectorAll(".jalali-calendar").forEach(el => el.remove());
+
+    const {year,month} = calendarMonth;
+    const firstISO = jalaliToISO(`${year}/${month}/01`);
+    if (!firstISO) {
+      toast("ساخت تقویم برای این ماه ممکن نیست.");
+      return;
+    }
+
+    const first = new Date(firstISO + "T00:00:00Z");
+    const offset = (first.getUTCDay() + 1) % 7;
+    const days = daysInJalaliMonth(year,month);
+    const names = ["ش","ی","د","س","چ","پ","ج"];
+    const cells = [];
+
+    for (let i = 0; i < offset; i++) cells.push("<span></span>");
+    for (let day = 1; day <= days; day++) {
+      cells.push(`<button type="button" data-day="${day}">${fa(day)}</button>`);
+    }
+
+    const calendar = document.createElement("div");
+    calendar.className = "jalali-calendar";
+    calendar.innerHTML = `
+      <div class="calendar-header">
+        <button type="button" data-month="-1">‹</button>
+        <strong>${fa(year)}/${fa(month)}</strong>
+        <button type="button" data-month="1">›</button>
+      </div>
+      <div class="calendar-grid">
+        ${names.map(name => `<span class="calendar-weekday">${name}</span>`).join("")}
+        ${cells.join("")}
+      </div>`;
+    calendarTarget.parentElement.appendChild(calendar);
+
+    calendar.querySelectorAll("[data-month]").forEach(button => {
+      button.addEventListener("click",() => {
+        let next = month + Number(button.dataset.month);
+        let nextYear = year;
+        if (next < 1) { next = 12; nextYear--; }
+        if (next > 12) { next = 1; nextYear++; }
+        calendarMonth = {year:nextYear,month:next};
+        renderCalendar();
+      });
+    });
+
+    calendar.querySelectorAll("[data-day]").forEach(button => {
+      button.addEventListener("click",() => {
+        if (!calendarTarget) return;
+        calendarTarget.value =
+          `${calendarMonth.year}/${String(calendarMonth.month).padStart(2,"0")}/${String(button.dataset.day).padStart(2,"0")}`;
+        calendarTarget.dispatchEvent(new Event("change",{bubbles:true}));
+        closeCalendar();
+      });
+    });
+  }
+
+  function renderSettings() {
+    const el = $("settingsView");
+    if (!el) return;
+    el.querySelector(".rq-settings-extra")?.remove();
+
+    const panel = document.createElement("div");
+    panel.className = "rq-settings-extra";
+    panel.innerHTML = `
+      <div class="settings-card">
+        <h3>ساختار درختی واحدهای کارخانه</h3>
+        <p>می‌توانی واحد اصلی و زیرواحدهای نامحدود تعریف کنی، نام آن‌ها را تغییر بدهی یا حذف کنی.</p>
+        <button type="button" class="btn btn-primary" data-tree-action="add-root">
+          افزودن واحد اصلی +
+        </button>
+        <div class="rq-unit-tree">${renderTree()}</div>
+      </div>
+      <div class="settings-card">
+        <h3>پشتیبان‌گیری</h3>
+        <p>برای نگهداری اطلاعات، به‌صورت دوره‌ای فایل پشتیبان دریافت کنید.</p>
+        <button type="button" class="btn btn-primary" id="extraBackup">
+          دریافت پشتیبان
+        </button>
+      </div>`;
+    el.appendChild(panel);
+    on("extraBackup","click",downloadBackup);
+  }
+
+  function updateDate() {
+    const el = $("todayLabel");
+    if (el) el.textContent = formatDate(new Date());
+  }
+
+  function updateCustomerPieceSelect(customerSelect) {
+    const pieceSelect = $("formFields")?.querySelector("[data-piece-select]");
+    if (!pieceSelect) return;
+    pieceSelect.innerHTML = makeOptions(getCustomerPieces(customerSelect.value),"");
+    pieceSelect.value = "";
+  }
+
+  function ensureDefaultOfficeUnits() {
+    const office = units.find(unit => unit.id === "office");
+    if (!office) return false;
+
+    if (!Array.isArray(office.children)) office.children = [];
+
+    const defaults = [
+      {id:"production-manager",title:"مدیر تولید"},
+      {id:"human-resources",title:"نیروی انسانی"},
+      {id:"planning",title:"برنامه‌ریزی"}
+    ];
+
+    let changed = false;
+
+    defaults.forEach(item => {
+      const exists = office.children.some(child =>
+        child.id === item.id || child.title === item.title
+      );
+
+      if (!exists) {
+        office.children.push({
+          id:item.id,
+          title:item.title,
+          children:[]
+        });
+        changed = true;
+      }
+    });
+
+    return changed;
+  }
+
+  function bindEvents() {
+    document.addEventListener("click",event => {
+      const target = event.target.closest("button");
+      if (!target) return;
+
+      if (target.dataset.treeAction) {
+        manageUnitTree(target.dataset.treeAction,target.dataset.unitId || "");
+        return;
+      }
+      if (target.dataset.page) {
+        navigate(target.dataset.page);
+        return;
+      }
+      if (target.dataset.edit) {
+        openForm(target.dataset.edit);
+        return;
+      }
+      if (target.dataset.delete) {
+        deleteRecord(target.dataset.delete);
+        return;
+      }
+      if (target.dataset.flow) {
+        openWorkflow(target.dataset.flow);
+        return;
+      }
+      if (target.dataset.serviceExit) {
+        registerServiceExit(target.dataset.serviceExit);
+        return;
+      }
+      if (target.dataset.calendar) openCalendar(target.dataset.calendar);
+    });
+
+    $("formFields")?.addEventListener("change",event => {
+      if (event.target.matches("[data-customer-select]")) {
+        updateCustomerPieceSelect(event.target);
+      }
+
+      if (event.target.matches("[data-employee-select]")) {
+        const employee = rows("employees").find(x =>
+          `${x["نام"] || ""} ${x["نام خانوادگی"] || ""}`.trim() === event.target.value
+        );
+        const fields = $("formFields");
+        const code = fields?.querySelector('[name="f1"]');
+        const unit = fields?.querySelector('[name="f2"]');
+        if (employee) {
+          if (code) code.value = employee["کد پرسنلی"] || "";
+          if (unit) unit.value = employee["واحد محل کار"] || "";
+        }
+      }
+    });
+
+    on("menuToggle","click",() => {
+      const sidebar = $("sidebar");
+      sidebar?.classList.toggle("open");
+      $("menuToggle")?.setAttribute("aria-expanded",
+        sidebar?.classList.contains("open") ? "true" : "false");
+    });
+
+    on("backButton","click",goBack);
+    on("addRecordBtn","click",() => openForm());
+    on("recordForm","submit",submitForm);
+    on("closeDialog","click",closeForm);
+    on("cancelForm","click",closeForm);
+    on("searchInput","input",renderModule);
+    on("exportBtn","click",downloadBackup);
+    on("settingsExport","click",downloadBackup);
+
+    on("importFile","change",event => importBackup(event.target.files?.[0]));
+
+    on("clearDataBtn","click",() => {
+      if (!confirm("تمام اطلاعات این دستگاه پاک شود؟ این کار قابل بازگشت نیست.")) return;
+      data = {};
+      units = normalizeTree(DEFAULT_UNITS);
+      data.structure = {units};
+      if (saveData()) {
+        toast("اطلاعات پاک شد.");
+        navigate("dashboard",false);
+      }
+    });
+
+    on("recordDialog","click",event => {
+      if (event.target === $("recordDialog")) closeForm();
+    });
+
+    document.addEventListener("click",event => {
+      if (!event.target.closest(".jalali-field") &&
+          !event.target.closest(".jalali-calendar")) closeCalendar();
+    });
+  }
+
+  function init() {
+    let structureChanged = false;
+
+    if (!data.structure || !Array.isArray(data.structure.units)) {
+      data.structure = data.structure || {};
+      data.structure.units = units;
+      structureChanged = true;
+    }
+
+    if (ensureDefaultOfficeUnits()) {
+      structureChanged = true;
+    }
+
+    if (structureChanged) {
+      data.structure.units = units;
+      saveData();
+    }
+
+    updateDate();
+    renderNav();
+    bindEvents();
+    navigate("dashboard",false);
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load",() => {
+        navigator.serviceWorker.register("./sw.js").catch(console.warn);
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded",init);
+  } else {
+    init();
+  }
+})();
