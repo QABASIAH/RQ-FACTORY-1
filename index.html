@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -5,11 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17191c">
   <meta name="description" content="نرم‌افزار مدیریت تولید مهندس رضا قباسیاه">
+  <meta name="application-name" content="RQ FACTORY">
+
   <title>RQ FACTORY</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./assets/rq-factory-logo.jpg">
+  <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg">
+  <link rel="apple-touch-icon" href="./assets/rq-factory-logo.jpg">
   <link rel="stylesheet" href="./styles.css">
+
 </head>
 
 <body>
@@ -20,27 +25,60 @@
     type="button"
     class="icon-btn menu-toggle"
     id="menuToggle"
-    aria-label="باز کردن منو">
-    ☰
+    aria-label="باز کردن منو"
+    aria-controls="sidebar"
+    aria-expanded="false">
+
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="25"
+      height="25"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true">
+
+      <path d="M4 6h16"/>
+      <path d="M4 12h16"/>
+      <path d="M4 18h16"/>
+
+    </svg>
+
   </button>
 
   <div class="brand">
-    <img src="./assets/rq-factory-logo.jpg" alt="RQ FACTORY">
+
+    <img
+      src="./assets/rq-factory-logo.jpg"
+      alt="لوگوی RQ FACTORY">
+
     <div>
       <strong>RQ FACTORY</strong>
       <small>نرم‌افزار مدیریت تولید مهندس رضا قباسیاه</small>
     </div>
+
   </div>
 
 </header>
 
+
 <div class="app-shell">
 
   <aside class="sidebar" id="sidebar">
+
     <div class="side-heading">منوی اصلی</div>
+
     <nav id="sideNav"></nav>
-    <div class="side-footer">سامانه مدیریت کارخانه</div>
+
+    <div class="side-footer">
+      سامانه مدیریت کارخانه
+    </div>
+
   </aside>
+
 
   <main class="main-content">
 
@@ -48,21 +86,45 @@
 
       <div>
         <div class="eyebrow">RQ FACTORY</div>
+
         <h1 id="pageTitle">داشبورد</h1>
-        <p id="pageSubtitle">مدیریت یکپارچه کارخانه</p>
+
+        <p id="pageSubtitle">
+          مدیریت یکپارچه کارخانه
+        </p>
       </div>
 
       <div class="date-pill" id="todayLabel"></div>
 
     </section>
 
+
     <button
       type="button"
       id="backButton"
       class="btn btn-outline"
       hidden>
-      ← بازگشت به صفحه قبل
+
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true">
+
+        <path d="m15 18-6-6 6-6"/>
+
+      </svg>
+
+      بازگشت به صفحه قبل
+
     </button>
+
 
     <!-- صفحه اصلی -->
 
@@ -70,11 +132,14 @@
 
       <div class="stats-grid" id="statsGrid"></div>
 
-      <h2 class="section-title">بخش‌های اصلی کارخانه</h2>
+      <h2 class="section-title">
+        بخش‌های اصلی کارخانه
+      </h2>
 
       <div class="quick-grid" id="quickGrid"></div>
 
     </section>
+
 
     <!-- صفحات بخش‌ها -->
 
@@ -86,7 +151,7 @@
           id="searchInput"
           type="search"
           placeholder="جست‌وجو در اطلاعات..."
-          aria-label="جست‌وجو">
+          aria-label="جست‌وجو در اطلاعات">
 
         <div class="toolbar-actions">
 
@@ -94,40 +159,53 @@
             type="button"
             class="btn btn-primary"
             id="addRecordBtn">
-            ＋ ثبت مورد جدید
+
+            <span aria-hidden="true">＋</span>
+            ثبت مورد جدید
+
           </button>
 
           <button
             type="button"
             class="btn btn-outline"
             id="exportBtn">
+
             خروجی پشتیبان
+
           </button>
 
           <label class="btn btn-outline file-label">
+
             ورود پشتیبان
+
             <input
               id="importFile"
               type="file"
               accept="application/json"
               hidden>
+
           </label>
 
         </div>
 
       </div>
 
+
       <div class="module-intro" id="moduleIntro"></div>
+
 
       <div class="table-wrap">
 
         <table>
+
           <thead>
             <tr id="tableHead"></tr>
           </thead>
 
           <tbody id="tableBody"></tbody>
+
         </table>
+
 
         <div class="empty-state" id="emptyState" hidden>
           هنوز اطلاعاتی ثبت نشده است.
@@ -136,6 +214,7 @@
       </div>
 
     </section>
+
 
     <!-- تنظیمات -->
 
@@ -155,23 +234,38 @@
             type="button"
             class="btn btn-primary"
             id="settingsExport">
+
             دریافت فایل پشتیبان
+
           </button>
 
           <button
             type="button"
             class="btn btn-danger"
             id="clearDataBtn">
+
             پاک‌کردن همه اطلاعات
+
           </button>
 
         </div>
 
         <hr>
 
-        <p><b>مالک نرم‌افزار:</b> مهندس رضا قباسیاه</p>
-        <p><b>ایمیل:</b> Reza.Qabasiah@gmail.com</p>
-        <p><b>تلفن:</b> 09128711690 — 09208711690</p>
+        <p>
+          <b>مالک نرم‌افزار:</b>
+          مهندس رضا قباسیاه
+        </p>
+
+        <p>
+          <b>ایمیل:</b>
+          Reza.Qabasiah@gmail.com
+        </p>
+
+        <p>
+          <b>تلفن:</b>
+          09128711690 — 09208711690
+        </p>
 
       </div>
 
@@ -181,7 +275,16 @@
 
 </div>
 
-<nav class="bottom-nav" id="bottomNav"></nav>
+
+<!-- نوار دسترسی سریع پایین -->
+
+<nav
+  class="bottom-nav"
+  id="bottomNav"
+  aria-label="دسترسی سریع">
+
+</nav>
+
 
 <!-- پنجره ثبت اطلاعات -->
 
@@ -191,19 +294,40 @@
 
     <div class="dialog-head">
 
-      <h2 id="dialogTitle">ثبت اطلاعات</h2>
+      <h2 id="dialogTitle">
+        ثبت اطلاعات
+      </h2>
 
       <button
         type="button"
         class="icon-btn"
         id="closeDialog"
-        aria-label="بستن">
-        ×
+        aria-label="بستن پنجره">
+
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+
+          <path d="M18 6 6 18"/>
+          <path d="m6 6 12 12"/>
+
+        </svg>
+
       </button>
 
     </div>
 
+
     <div id="formFields" class="form-fields"></div>
+
 
     <div class="dialog-actions">
 
@@ -211,13 +335,17 @@
         type="button"
         class="btn btn-outline"
         id="cancelForm">
+
         انصراف
+
       </button>
 
       <button
         type="submit"
         class="btn btn-primary">
+
         ذخیره اطلاعات
+
       </button>
 
     </div>
@@ -226,11 +354,19 @@
 
 </dialog>
 
-<div class="toast" id="toast" role="status"></div>
+
+<div
+  class="toast"
+  id="toast"
+  role="status"
+  aria-live="polite">
+</div>
+
 
 <footer>
   تمامی حقوق و امتیاز این نرم‌افزار متعلق به مهندس رضا قباسیاه است.
 </footer>
+
 
 <script src="./app.js"></script>
 
