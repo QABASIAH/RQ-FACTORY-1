@@ -1,4 +1,3 @@
-
 (() => {
   "use strict";
 
@@ -52,8 +51,6 @@
         ["تعداد", "number"],
         ["وزن", "number"],
         ["سالن فعلی", "text"],
-        ["وضعیت", "select", false,
-          ["در حال انجام فرآیند", "آماده ارسال", "ارسال شد"]],
         ["توضیحات", "textarea"]
       ]
     },
@@ -71,8 +68,6 @@
         ["وزن خروجی", "number"],
         ["وضعیت خروجی", "text"],
         ["تحویل‌گیرنده", "text"],
-        ["وضعیت", "select", false,
-          ["در حال انجام فرآیند", "آماده ارسال", "ارسال شد"]],
         ["توضیحات", "textarea"]
       ]
     },
@@ -100,11 +95,9 @@
         ["کد پرسنلی", "text"],
         ["شماره تماس", "tel"],
         ["سمت", "text"],
-        ["واحد محل کار", "select", false,
-          units.map(x => x.title)],
+        ["واحد محل کار", "select", false, units.map(x => x.title)],
         ["تاریخ استخدام", "jalali"],
-        ["وضعیت همکاری", "select", false,
-          ["فعال", "غیرفعال", "مرخصی"]],
+        ["وضعیت همکاری", "select", false, ["فعال", "غیرفعال", "مرخصی"]],
         ["توضیحات", "textarea"]
       ]
     },
@@ -116,8 +109,7 @@
         ["کد پرسنلی", "text"],
         ["واحد", "text"],
         ["تاریخ", "jalali", true],
-        ["وضعیت", "select", true,
-          ["حاضر", "غایب", "مرخصی", "مأموریت"]],
+        ["وضعیت", "select", true, ["حاضر", "غایب", "مرخصی", "مأموریت"]],
         ["ساعت شروع مرخصی", "time"],
         ["ساعت پایان مرخصی", "time"],
         ["توضیحات", "textarea"]
@@ -165,8 +157,7 @@
         ["تعداد سالم", "number"],
         ["تعداد معیوب", "number"],
         ["تعداد ضایعات", "number"],
-        ["نتیجه", "select", false,
-          ["تأیید", "نیازمند اصلاح", "رد"]],
+        ["نتیجه", "select", false, ["تأیید", "نیازمند اصلاح", "رد"]],
         ["توضیحات", "textarea"]
       ]
     },
@@ -252,78 +243,88 @@
     toast.timer = setTimeout(() => el.classList.remove("show"), 2800);
   }
 
-  function on(id, event, callback) {
-    $(id)?.addEventListener(event, callback);
+  function on(elementId, event, callback) {
+    $(elementId)?.addEventListener(event, callback);
+  }
+
+  // تبدیل دقیق تاریخ شمسی به میلادی با استفاده از تقویم فارسی مرورگر
+  function jalaliParts(date) {
+    const parts = new Intl.DateTimeFormat(
+      "en-US-u-ca-persian-nu-latn",
+      {
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        timeZone: "UTC"
+      }
+    ).formatToParts(date);
+
+    const get = type => Number(parts.find(x => x.type === type)?.value);
+
+    return {
+      year: get("year"),
+      month: get("month"),
+      day: get("day")
+    };
   }
 
   function jalaliToday() {
-    return new Intl.DateTimeFormat("en-US-u-ca-persian", {
-      year: "numeric", month: "2-digit", day: "2-digit"
-    }).format(new Date()).replace(/\u200e/g, "");
-  }
-
-  function jalaliParts(date) {
-    const parts = new Intl.DateTimeFormat("en-US-u-ca-persian", {
-      year: "numeric", month: "numeric", day: "numeric"
-    }).formatToParts(date);
-
-    const get = type => Number(parts.find(x => x.type === type)?.value);
-    return { year: get("year"), month: get("month"), day: get("day") };
-  }
-
-  function gregorianFromJalali(year, month, day) {
-    const base = new Date(Date.UTC(1600, 0, 1));
-    const jBase = { year: 979, month: 1, day: 1 };
-    const jy = year - jBase.year;
-    const jm = month - 1;
-    const jd = day - 1;
-    let days = 365 * jy +
-      Math.floor(jy / 33) * 8 +
-      Math.floor((jy % 33 + 3) / 4);
-
-    for (let i = 0; i < jm; i++) {
-      days += i < 6 ? 31 : 30;
-    }
-    days += jd;
-
-    const total = days + 79;
-    const gy = 1600 + Math.floor(total / 146097) * 400;
-    let remain = total % 146097;
-    let yearG = gy + Math.floor(remain / 365);
-
-    remain %= 365;
-    if (remain === 364) {
-      yearG++;
-      remain = 0;
-    }
-
-    const leap = yearG % 4 === 0 &&
-      (yearG % 100 !== 0 || yearG % 400 === 0);
-    const monthDays = [
-      31, leap ? 29 : 28, 31, 30, 31, 30,
-      31, 31, 30, 31, 30, 31
-    ];
-
-    let monthG = 0;
-    while (monthG < 12 && remain >= monthDays[monthG]) {
-      remain -= monthDays[monthG++];
-    }
-
-    return new Date(Date.UTC(yearG, monthG, remain + 1));
+    const p = jalaliParts(new Date());
+    return `${p.year}/${String(p.month).padStart(2, "0")}/${String(p.day).padStart(2, "0")}`;
   }
 
   function jalaliToISO(value) {
-    const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(value);
+    const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(
+      String(value || "").trim().replace(/-/g, "/")
+    );
+
     if (!match) return "";
-    const date = gregorianFromJalali(+match[1], +match[2], +match[3]);
-    return date.toISOString().slice(0, 10);
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+
+    if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+
+    // آغاز سال شمسی معمولاً در محدوده ۲۰ تا ۲۱ مارس است.
+    // جست‌وجوی روزبه‌روز مانع خطای تبدیل سال‌های کبیسه می‌شود.
+    const start = Date.UTC(year + 621, 2, 17);
+
+    for (let offset = 0; offset <= 10; offset++) {
+      const candidate = new Date(start + offset * 86400000);
+      const p = jalaliParts(candidate);
+
+      if (p.year !== year || p.month !== 1 || p.day !== 1) continue;
+
+      const passedDays =
+        month <= 6
+          ? (month - 1) * 31 + day - 1
+          : 186 + (month - 7) * 30 + day - 1;
+
+      const result = new Date(candidate.getTime() + passedDays * 86400000);
+      const check = jalaliParts(result);
+
+      if (check.year === year && check.month === month && check.day === day) {
+        return result.toISOString().slice(0, 10);
+      }
+
+      return "";
+    }
+
+    return "";
   }
 
   function isoToJalali(value) {
     if (!value) return "";
-    const date = new Date(value.length === 10 ? value + "T12:00:00" : value);
+
+    const date = new Date(
+      value.length === 10 ? value + "T12:00:00Z" : value
+    );
+
     if (Number.isNaN(date.getTime())) return value;
+
     const p = jalaliParts(date);
+
     return `${p.year}/${String(p.month).padStart(2, "0")}/${String(p.day).padStart(2, "0")}`;
   }
 
@@ -339,16 +340,19 @@
 
   function moduleTitle() {
     if (definitions[current]) return definitions[current].title;
+
     for (const unit of units) {
       if (unit.id === current) return unit.title;
       const child = unit.children.find(x => x.id === current);
       if (child) return child.title;
     }
+
     return "بخش";
   }
 
   function fieldsForCurrent() {
     if (definitions[current]) return definitions[current].fields;
+
     return [
       ["نام قطعه یا فعالیت", "text", true],
       ["کد قطعه", "text"],
@@ -356,8 +360,6 @@
       ["وزن ورودی", "number"],
       ["تعداد خروجی", "number"],
       ["وزن خروجی", "number"],
-      ["وضعیت", "select", false,
-        ["در حال انجام فرآیند", "آماده ارسال", "ارسال شد"]],
       ["مسئول یا اپراتور", "text"],
       ["توضیحات", "textarea"]
     ];
@@ -382,6 +384,7 @@
 
   function renderNav() {
     const items = allPages();
+
     const make = item => `
       <button type="button" class="nav-item ${current === item[0] ? "active" : ""}"
         data-page="${item[0]}">
@@ -389,7 +392,9 @@
         <span>${esc(item[1])}</span>
       </button>`;
 
-    if ($("sideNav")) $("sideNav").innerHTML = items.map(make).join("");
+    if ($("sideNav")) {
+      $("sideNav").innerHTML = items.map(make).join("");
+    }
 
     if ($("bottomNav")) {
       $("bottomNav").innerHTML = [
@@ -401,33 +406,48 @@
   function navigate(page) {
     const valid = page === "dashboard" || page === "settings" ||
       definitions[page] || unitFor(page);
+
     if (!valid) return;
 
     current = page;
     currentUnit = unitFor(page);
+
     $("sidebar")?.classList.remove("open");
 
     if ($("dashboardView")) $("dashboardView").hidden = page !== "dashboard";
-    if ($("moduleView")) $("moduleView").hidden =
-      page === "dashboard" || page === "settings";
+    if ($("moduleView")) {
+      $("moduleView").hidden = page === "dashboard" || page === "settings";
+    }
     if ($("settingsView")) $("settingsView").hidden = page !== "settings";
 
-    if ($("pageTitle")) $("pageTitle").textContent =
-      page === "dashboard" ? "داشبورد" :
-      page === "settings" ? "تنظیمات" : moduleTitle();
+    if ($("pageTitle")) {
+      $("pageTitle").textContent =
+        page === "dashboard" ? "داشبورد" :
+        page === "settings" ? "تنظیمات" : moduleTitle();
+    }
 
-    if ($("pageSubtitle")) $("pageSubtitle").textContent =
-      page === "dashboard" ? "نمای کلی فعالیت‌های RQ FACTORY" :
-      page === "settings" ? "تنظیمات و مدیریت اطلاعات" :
-      definitions[page]?.desc || "مدیریت عملیات و اطلاعات این بخش";
+    if ($("pageSubtitle")) {
+      $("pageSubtitle").textContent =
+        page === "dashboard" ? "نمای کلی فعالیت‌های RQ FACTORY" :
+        page === "settings" ? "تنظیمات و مدیریت اطلاعات" :
+        definitions[page]?.desc || "مدیریت عملیات و اطلاعات این بخش";
+    }
 
     const back = $("backButton");
+
     if (back) {
       back.hidden = page === "dashboard";
-      back.onclick = () => navigate("dashboard");
+      back.onclick = () => {
+        if (currentUnit && current !== currentUnit.id) {
+          navigate(currentUnit.id);
+        } else {
+          navigate("dashboard");
+        }
+      };
     }
 
     renderNav();
+
     if (page === "dashboard") renderDashboard();
     if (page !== "dashboard" && page !== "settings") renderModule();
     if (page === "settings") renderSettings();
@@ -436,7 +456,13 @@
   function renderDashboard() {
     const total = Object.keys(definitions)
       .reduce((sum, key) => sum + rows(key).length, 0) +
-      units.reduce((sum, unit) => sum + rows(moduleKey(unit.id)).length, 0);
+      units.reduce((sum, unit) => {
+        sum += rows(moduleKey(unit.id)).length;
+        unit.children.forEach(child => {
+          sum += rows(moduleKey(child.id)).length;
+        });
+        return sum;
+      }, 0);
 
     const cards = [
       ["کل اطلاعات ثبت‌شده", total, "▦"],
@@ -465,6 +491,7 @@
               ? unit.children.length + " زیرمجموعه"
               : "ورود به بخش"}</small>
           </button>`).join("")}
+
         <div class="quick-section-title">مدیریت و پشتیبانی</div>
         ${Object.entries(definitions).map(([key, item]) => `
           <button type="button" class="quick-card" data-page="${key}">
@@ -475,6 +502,29 @@
     }
   }
 
+  function pieceStatus(record) {
+    if (record.sentAt || record["وضعیت"] === "ارسال شد") {
+      return "ارسال شد";
+    }
+
+    const route = Array.isArray(record.route) ? record.route : [];
+    const history = Array.isArray(record.workflow) ? record.workflow : [];
+
+    if (!route.length) return "در حال انجام فرآیند";
+
+    const allCompleted = route.every(stage => {
+      const last = [...history].reverse().find(item => item.stage === stage);
+      return last && last.status === "انجام‌شده";
+    });
+
+    return allCompleted ? "آماده ارسال" : "در حال انجام فرآیند";
+  }
+
+  function syncPieceStatus(record) {
+    record["وضعیت"] = pieceStatus(record);
+    return record["وضعیت"];
+  }
+
   function renderModule() {
     const fields = fieldsForCurrent();
     const key = moduleKey(current);
@@ -483,6 +533,7 @@
 
     if ($("moduleIntro")) {
       const children = currentUnit?.children || [];
+
       $("moduleIntro").innerHTML = `
         <div class="module-description">
           ${esc(definitions[current]?.desc || "مدیریت اطلاعات " + moduleTitle())}
@@ -506,13 +557,14 @@
         <th>وضعیت فرآیند</th><th>عملیات</th>`;
     }
 
-    const filtered = list.filter(record =>
-      Object.values(record).join(" ").toLowerCase().includes(search)
-    );
+    const filtered = list.filter(record => {
+      syncPieceStatus(record);
+      return Object.values(record).join(" ").toLowerCase().includes(search);
+    });
 
     if ($("tableBody")) {
       $("tableBody").innerHTML = filtered.map((record, index) => {
-        const status = record["وضعیت"] || "";
+        const status = syncPieceStatus(record);
         const statusClass = status === "آماده ارسال" ? "ready" :
           status === "ارسال شد" ? "sent" : "working";
 
@@ -526,8 +578,10 @@
             }).join("")}
             <td>
               <span class="process-status ${statusClass}">
-                ${esc(status || "در حال انجام فرآیند")}
+                ${esc(status)}
               </span>
+              ${status === "ارسال شد" && record["تاریخ ارسال"]
+                ? `<small>${esc(record["تاریخ ارسال"])}</small>` : ""}
             </td>
             <td class="table-actions">
               <button type="button" class="btn btn-outline"
@@ -542,6 +596,7 @@
     }
 
     if ($("emptyState")) $("emptyState").hidden = filtered.length !== 0;
+    saveData();
   }
 
   function openForm(recordId = null) {
@@ -559,7 +614,8 @@
     }
 
     if ($("dialogTitle")) {
-      $("dialogTitle").textContent = recordId ? "ویرایش اطلاعات" : "ثبت اطلاعات جدید";
+      $("dialogTitle").textContent = recordId
+        ? "ویرایش اطلاعات" : "ثبت اطلاعات جدید";
     }
 
     if (!$("formFields")) return;
@@ -616,8 +672,10 @@
 
   function closeForm() {
     const dialog = $("recordDialog");
+
     if (dialog?.close && dialog.open) dialog.close();
     else dialog?.removeAttribute("open");
+
     editingId = null;
     closeCalendar();
   }
@@ -632,51 +690,71 @@
     const formData = new FormData(form);
     const record = {};
 
-    fields.forEach((field, index) => {
+    for (let index = 0; index < fields.length; index++) {
+      const field = fields[index];
       let value = formData.get("f" + index) ?? "";
+
       if (field[1] === "jalali") {
-        const raw = String(value).trim().replace(/-/g, "/");
+        const raw = String(value).trim()
+          .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+          .replace(/-/g, "/");
+
         if (raw && !/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(raw)) {
           toast("تاریخ را به شکل سال/ماه/روز وارد کنید.");
           return;
         }
+
         value = raw ? jalaliToISO(raw) : "";
+
         if (raw && !value) {
           toast("تاریخ واردشده معتبر نیست.");
           return;
         }
       }
-      record[field[0]] = value;
-    });
 
-    if (fields.some((field, index) =>
-      field[1] === "jalali" &&
-      String(formData.get("f" + index) || "").trim() &&
-      !record[field[0]]
-    )) return;
+      record[field[0]] = value;
+    }
 
     const key = moduleKey(current);
     const list = rows(key);
+    let savedRecord;
 
     if (editingId) {
       const index = list.findIndex(item => item.id === editingId);
-      if (index < 0) return toast("رکورد پیدا نشد.");
 
-      list[index] = {
-        ...list[index], ...record, updatedAt: now()
+      if (index < 0) {
+        toast("رکورد پیدا نشد.");
+        return;
+      }
+
+      savedRecord = {
+        ...list[index],
+        ...record,
+        updatedAt: now()
       };
+
+      list[index] = savedRecord;
       toast("اطلاعات ویرایش شد.");
     } else {
-      list.push({
+      savedRecord = {
         id: id(),
         ...record,
+        route: [],
         workflow: [],
         createdAt: now()
-      });
+      };
+
+      list.push(savedRecord);
       toast("اطلاعات ثبت شد.");
     }
 
+    // وضعیت فرآیند فقط از روی مسیر و سوابق محاسبه می‌شود.
+    if (current === "production" || current === "services" || unitFor(current)) {
+      syncPieceStatus(savedRecord);
+    }
+
     data[key] = list;
+
     if (saveData()) {
       closeForm();
       renderModule();
@@ -686,8 +764,10 @@
 
   function deleteRecord(recordId) {
     if (!confirm("از حذف این اطلاعات مطمئن هستید؟")) return;
+
     const key = moduleKey(current);
     data[key] = rows(key).filter(item => item.id !== recordId);
+
     if (saveData()) {
       toast("اطلاعات حذف شد.");
       renderModule();
@@ -695,98 +775,230 @@
     }
   }
 
-  function openWorkflow(recordId) {
-    const key = moduleKey(current);
-    const record = rows(key).find(item => item.id === recordId);
-    if (!record) return;
-
-    const history = Array.isArray(record.workflow) ? record.workflow : [];
-    const steps = units.flatMap(unit => [
-      { id: unit.id, title: unit.title },
-      ...unit.children
+  function allStages() {
+    return units.flatMap(unit => [
+      unit.title,
+      ...unit.children.map(child => child.title)
     ]);
+  }
 
-    const options = steps.map(step =>
-      `<option value="${esc(step.title)}">${esc(step.title)}</option>`
-    ).join("");
+  function showWorkflowHistory(record) {
+    const history = Array.isArray(record.workflow) ? record.workflow : [];
+    const route = Array.isArray(record.route) ? record.route : [];
 
-    const choice = prompt(
-      "مرحله جدید را وارد کنید:\n" +
-      steps.map((step, i) => `${i + 1}. ${step.title}`).join("\n") +
-      "\n\nنام مرحله را دقیقاً وارد کنید:"
+    const routeText = route.length
+      ? route.map((stage, index) => `${index + 1}. ${stage}`).join("\n")
+      : "مسیر هنوز تعریف نشده است";
+
+    const historyText = history.length
+      ? history.map((step, index) =>
+          `${index + 1}. ${step.stage} | ${step.jalaliDate} ${step.time || ""} | ` +
+          `${step.operator || "بدون مسئول"} | ${step.status}`
+        ).join("\n")
+      : "هنوز عملیاتی ثبت نشده است";
+
+    alert(
+      "مسیر تعریف‌شده:\n" + routeText +
+      "\n\nسوابق عملیات:\n" + historyText
+    );
+  }
+
+  function editRoute(record) {
+    const stages = allStages();
+
+    const currentRoute = Array.isArray(record.route) ? record.route : [];
+
+    const answer = prompt(
+      "مسیر مراحل را با شماره وارد کنید.\n" +
+      "هر مرحله را با ویرگول جدا کنید.\n\n" +
+      "مراحل قابل انتخاب:\n" +
+      stages.map((stage, index) => `${index + 1}. ${stage}`).join("\n") +
+      "\n\nمسیر فعلی:\n" + currentRoute.join("، ") +
+      "\n\nمسیر جدید را وارد کنید:"
     );
 
-    if (!choice) return;
+    if (answer === null) return;
 
-    const selected = steps.find(step => step.title === choice.trim());
-    if (!selected) return toast("نام مرحله در فهرست واحدها نیست.");
+    const newRoute = answer.split(/[،,]/)
+      .map(item => item.trim())
+      .filter(Boolean);
 
-    const quantity = prompt("تعداد ورودی این مرحله:");
-    const weight = prompt("وزن ورودی این مرحله:");
-    const operator = prompt("نام مسئول یا اپراتور:");
-    const status = prompt("وضعیت: انجام‌شده / در حال انجام / معیوب", "در حال انجام");
+    if (!newRoute.length) {
+      if (!confirm("مسیر قطعه خالی شود؟")) return;
+    }
 
-    record.workflow = [
-      ...history,
-      {
-        id: id(),
-        stage: selected.title,
-        quantity: quantity || "",
-        weight: weight || "",
-        operator: operator || "",
-        status: status || "در حال انجام",
-        timestamp: now(),
-        jalaliDate: jalaliToday()
-      }
-    ];
+    const invalid = newRoute.find(stage => !stages.includes(stage));
 
-    record["سالن فعلی"] = selected.title;
-    record["وضعیت"] = "در حال انجام فرآیند";
+    if (invalid) {
+      toast("مرحله «" + invalid + "» در فهرست واحدها وجود ندارد.");
+      return;
+    }
+
+    record.route = newRoute;
+    record.sentAt = null;
+    record["تاریخ ارسال"] = "";
+    record["ساعت ارسال"] = "";
+
+    syncPieceStatus(record);
     record.updatedAt = now();
 
     if (saveData()) {
-      toast("مرحله گردش قطعه ثبت شد.");
+      toast("مسیر گردش قطعه ذخیره شد.");
+      renderModule();
+    }
+  }
+
+  function registerWorkflowStep(record) {
+    const route = Array.isArray(record.route) ? record.route : [];
+
+    if (!route.length) {
+      toast("ابتدا مسیر گردش قطعه را تعریف کنید.");
+      return;
+    }
+
+    const stageList = route.map((stage, index) =>
+      `${index + 1}. ${stage}`
+    ).join("\n");
+
+    const stageChoice = prompt(
+      "مرحله‌ای را که می‌خواهید ثبت کنید انتخاب کنید.\n" +
+      "برای برگشت به مرحله قبلی نیز می‌توانید همان مرحله را دوباره ثبت کنید.\n\n" +
+      stageList +
+      "\n\nنام دقیق مرحله را وارد کنید:"
+    );
+
+    if (!stageChoice) return;
+
+    const stage = route.find(item => item === stageChoice.trim());
+
+    if (!stage) {
+      toast("این مرحله در مسیر تعریف‌شده قطعه نیست.");
+      return;
+    }
+
+    const quantity = prompt("تعداد ورودی این مرحله:");
+    if (quantity === null) return;
+
+    const weight = prompt("وزن ورودی این مرحله:");
+    if (weight === null) return;
+
+    const operator = prompt("نام مسئول یا اپراتور:");
+    if (operator === null) return;
+
+    const status = prompt(
+      "وضعیت این مرحله را وارد کنید:\n" +
+      "انجام‌شده\nدر حال انجام\nمعیوب",
+      "انجام‌شده"
+    );
+
+    if (status === null) return;
+
+    const allowed = ["انجام‌شده", "در حال انجام", "معیوب"];
+
+    if (!allowed.includes(status.trim())) {
+      toast("وضعیت واردشده معتبر نیست.");
+      return;
+    }
+
+    const currentTime = new Intl.DateTimeFormat("fa-IR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).format(new Date());
+
+    if (!Array.isArray(record.workflow)) record.workflow = [];
+
+    record.workflow.push({
+      id: id(),
+      stage,
+      quantity,
+      weight,
+      operator,
+      status: status.trim(),
+      timestamp: now(),
+      jalaliDate: jalaliToday(),
+      time: currentTime
+    });
+
+    record["سالن فعلی"] = stage;
+    record.sentAt = null;
+    record["تاریخ ارسال"] = "";
+    record["ساعت ارسال"] = "";
+
+    syncPieceStatus(record);
+    record.updatedAt = now();
+
+    if (saveData()) {
+      toast("عملیات مرحله ثبت شد.");
       showWorkflowHistory(record);
       renderModule();
     }
   }
 
-  function showWorkflowHistory(record) {
-    const history = record.workflow || [];
-    const lines = history.map((step, index) =>
-      `${index + 1}. ${step.stage} | ${step.jalaliDate} | ` +
-      `${step.operator || "بدون مسئول"} | ${step.status}`
-    ).join("\n");
+  function sendPiece(record) {
+    const status = syncPieceStatus(record);
 
-    alert(
-      "پرونده گردش قطعه: " + (record["نام قطعه"] || record["نام قطعه یا فعالیت"] || "") +
-      "\n\n" + (lines || "هنوز مرحله‌ای ثبت نشده است")
-    );
-  }
-
-  function updatePieceStatus(recordId, status) {
-    const key = moduleKey(current);
-    const record = rows(key).find(item => item.id === recordId);
-    if (!record) return;
-
-    record["وضعیت"] = status;
-    record.updatedAt = now();
-
-    if (status === "ارسال شد") {
-      record["تاریخ ارسال"] = jalaliToday();
-      record["ساعت ارسال"] = new Intl.DateTimeFormat("fa-IR", {
-        hour: "2-digit", minute: "2-digit", hour12: false
-      }).format(new Date());
+    if (status !== "آماده ارسال") {
+      toast("تا تکمیل تمام مراحل، امکان ثبت ارسال وجود ندارد.");
+      return;
     }
 
-    saveData();
-    renderModule();
+    const receiver = prompt("نام تحویل‌گیرنده یا مسئول ارسال:");
+
+    if (receiver === null) return;
+
+    const currentTime = new Intl.DateTimeFormat("fa-IR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).format(new Date());
+
+    record.sentAt = now();
+    record["تاریخ ارسال"] = jalaliToday();
+    record["ساعت ارسال"] = currentTime;
+    record["تحویل‌گیرنده"] = receiver.trim();
+    record["وضعیت"] = "ارسال شد";
+    record.updatedAt = now();
+
+    if (saveData()) {
+      toast("ارسال قطعه ثبت شد.");
+      renderModule();
+    }
+  }
+
+  function openWorkflow(recordId) {
+    const key = moduleKey(current);
+    const record = rows(key).find(item => item.id === recordId);
+
+    if (!record) return;
+
+    const status = syncPieceStatus(record);
+
+    const action = prompt(
+      "مدیریت گردش قطعه\n\n" +
+      "وضعیت فعلی: " + status + "\n\n" +
+      "۱ - تعریف یا ویرایش مسیر مراحل\n" +
+      "۲ - ثبت عملیات یک مرحله\n" +
+      "۳ - مشاهده پرونده و سوابق\n" +
+      "۴ - ثبت ارسال قطعه\n\n" +
+      "شماره عملیات را وارد کنید:"
+    );
+
+    if (action === "1") {
+      editRoute(record);
+    } else if (action === "2") {
+      registerWorkflowStep(record);
+    } else if (action === "3") {
+      showWorkflowHistory(record);
+    } else if (action === "4") {
+      sendPiece(record);
+    }
   }
 
   function downloadBackup() {
     const backup = {
       application: "RQ FACTORY",
-      version: 2,
+      version: 3,
       exportedAt: now(),
       data
     };
@@ -797,17 +1009,21 @@
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
+
     link.href = url;
     link.download = "RQ-FACTORY-backup.json";
+
     document.body.appendChild(link);
     link.click();
     link.remove();
+
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast("فایل پشتیبان آماده شد.");
   }
 
   function importBackup(file) {
     if (!file) return;
+
     const reader = new FileReader();
 
     reader.onload = () => {
@@ -821,12 +1037,19 @@
 
         for (const key of Object.keys(incoming)) {
           if (!Array.isArray(incoming[key])) continue;
+
           const map = new Map(rows(key).map(item => [item.id, item]));
 
           incoming[key].forEach(item => {
             if (!item || typeof item !== "object") return;
+
             const recordId = item.id || id();
-            map.set(recordId, { ...map.get(recordId), ...item, id: recordId });
+
+            map.set(recordId, {
+              ...map.get(recordId),
+              ...item,
+              id: recordId
+            });
           });
 
           data[key] = [...map.values()];
@@ -858,7 +1081,7 @@
     const today = jalaliParts(new Date());
 
     calendarMonth = currentParts
-      ? { year: +currentParts[1], month: +currentParts[2] }
+      ? { year: Number(currentParts[1]), month: Number(currentParts[2]) }
       : { year: today.year, month: today.month };
 
     renderCalendar();
@@ -868,25 +1091,52 @@
     document.querySelector(".jalali-calendar")?.remove();
   }
 
+  function daysInJalaliMonth(year, month) {
+    if (month <= 6) return 31;
+    if (month <= 11) return 30;
+
+    const currentStart = jalaliToISO(`${year}/12/01`);
+    const nextStart = jalaliToISO(`${year + 1}/01/01`);
+
+    if (!currentStart || !nextStart) return 29;
+
+    const difference =
+      (Date.parse(nextStart + "T00:00:00Z") -
+       Date.parse(currentStart + "T00:00:00Z")) / 86400000;
+
+    return difference - 1;
+  }
+
   function renderCalendar() {
     if (!calendarTarget || !calendarMonth) return;
 
     const { year, month } = calendarMonth;
-    const first = gregorianFromJalali(year, month, 1);
-    const offset = first.getUTCDay();
-    const days = month <= 6 ? 31 : month <= 11 ? 30 :
-      (jalaliParts(gregorianFromJalali(year + 1, 1, 1)).year === year + 1 ? 29 : 30);
+    const firstISO = jalaliToISO(`${year}/${month}/01`);
 
-    const names = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+    if (!firstISO) {
+      toast("ساخت تقویم برای این ماه ممکن نیست.");
+      return;
+    }
+
+    const first = new Date(firstISO + "T00:00:00Z");
+    const offset = (first.getUTCDay() + 1) % 7;
+    const days = daysInJalaliMonth(year, month);
+
+    const names = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
     const cells = [];
 
     for (let i = 0; i < offset; i++) cells.push("<span></span>");
+
     for (let day = 1; day <= days; day++) {
-      cells.push(`<button type="button" data-day="${day}">${fa(day)}</button>`);
+      cells.push(`
+        <button type="button" data-day="${day}">
+          ${fa(day)}
+        </button>`);
     }
 
     const calendar = document.createElement("div");
     calendar.className = "jalali-calendar";
+
     calendar.innerHTML = `
       <div class="calendar-header">
         <button type="button" data-month="-1">‹</button>
@@ -894,7 +1144,9 @@
         <button type="button" data-month="1">›</button>
       </div>
       <div class="calendar-grid">
-        ${names.map(name => `<span class="calendar-weekday">${name.slice(0, 1)}</span>`).join("")}
+        ${names.map(name =>
+          `<span class="calendar-weekday">${name}</span>`
+        ).join("")}
         ${cells.join("")}
       </div>`;
 
@@ -904,8 +1156,17 @@
       button.addEventListener("click", () => {
         let next = month + Number(button.dataset.month);
         let nextYear = year;
-        if (next < 1) { next = 12; nextYear--; }
-        if (next > 12) { next = 1; nextYear++; }
+
+        if (next < 1) {
+          next = 12;
+          nextYear--;
+        }
+
+        if (next > 12) {
+          next = 1;
+          nextYear++;
+        }
+
         calendarMonth = { year: nextYear, month: next };
         renderCalendar();
       });
@@ -915,7 +1176,11 @@
       button.addEventListener("click", () => {
         calendarTarget.value =
           `${calendarMonth.year}/${String(calendarMonth.month).padStart(2, "0")}/${String(button.dataset.day).padStart(2, "0")}`;
-        calendarTarget.dispatchEvent(new Event("change", { bubbles: true }));
+
+        calendarTarget.dispatchEvent(
+          new Event("change", { bubbles: true })
+        );
+
         closeCalendar();
       });
     });
@@ -925,11 +1190,11 @@
     const el = $("settingsView");
     if (!el) return;
 
-    const existing = el.querySelector(".rq-settings-extra");
-    if (existing) existing.remove();
+    el.querySelector(".rq-settings-extra")?.remove();
 
     const panel = document.createElement("div");
     panel.className = "rq-settings-extra";
+
     panel.innerHTML = `
       <div class="settings-card">
         <h3>ساختار واحدهای کارخانه</h3>
@@ -939,11 +1204,15 @@
             <span>${unit.children.map(x => esc(x.title)).join("، ") || "بدون زیرمجموعه"}</span>
           </div>`).join("")}
       </div>
+
       <div class="settings-card">
         <h3>پشتیبان‌گیری</h3>
         <p>برای نگهداری اطلاعات، به‌صورت دوره‌ای فایل پشتیبان دریافت کنید.</p>
-        <button type="button" class="btn btn-primary" id="extraBackup">دریافت پشتیبان</button>
+        <button type="button" class="btn btn-primary" id="extraBackup">
+          دریافت پشتیبان
+        </button>
       </div>`;
+
     el.appendChild(panel);
     on("extraBackup", "click", downloadBackup);
   }
@@ -1000,8 +1269,12 @@
     );
 
     on("clearDataBtn", "click", () => {
-      if (!confirm("تمام اطلاعات این دستگاه پاک شود؟ این کار قابل بازگشت نیست.")) return;
+      if (!confirm("تمام اطلاعات این دستگاه پاک شود؟ این کار قابل بازگشت نیست.")) {
+        return;
+      }
+
       data = {};
+
       if (saveData()) {
         toast("اطلاعات پاک شد.");
         navigate("dashboard");
