@@ -2,7 +2,7 @@
   "id": "./",
   "name": "RQ FACTORY",
   "short_name": "RQ FACTORY",
-  "description": "نرم‌افزار مدیریت تولید مهندس رضا قباسیاه",
+  "description": "سامانه مدیریت تولید و عملیات کارخانه RQ FACTORY",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
@@ -11,6 +11,11 @@
   "orientation": "any",
   "background_color": "#17191c",
   "theme_color": "#17191c",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./assets/rq-factory-logo.jpg",
